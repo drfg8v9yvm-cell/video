@@ -67,7 +67,7 @@ main{padding-top:4px}
 @media(min-width:700px){.fgrid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:18px 14px}}
 .folder{background:none;border:0;padding:0;text-align:center;display:flex;flex-direction:column;gap:6px;border-radius:14px}
 .ficon{aspect-ratio:1;border-radius:14px;background:radial-gradient(circle at 30% 20%,#3d0c1c,var(--vel2));box-shadow:inset 0 0 0 1px rgba(201,163,90,.18);display:grid;place-items:center;overflow:hidden;position:relative;border:1px solid var(--line)}
-.ficon img{width:100%;height:100%;object-fit:cover}
+.ficon img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .ficon svg{width:56%;height:56%}
 .ficon .n{position:absolute;right:6px;bottom:6px;background:rgba(11,9,10,.8);color:var(--gold2);border:1px solid rgba(201,163,90,.4);font-size:12px;font-weight:600;border-radius:999px;padding:1px 8px}
 .fname{font-size:14px;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding:0 2px}
@@ -76,7 +76,7 @@ main{padding-top:4px}
 .vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,200px),1fr));gap:12px;margin-top:10px}
 .vt{background:var(--card);border:1px solid rgba(201,163,90,.14);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
 .thumb{aspect-ratio:16/9;background:radial-gradient(circle at 30% 20%,#5a1229,var(--vel2));display:grid;place-items:center;color:var(--gold);font-size:30px;font-weight:700;overflow:hidden;position:relative;text-decoration:none}
-.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .thumb .pl{position:absolute;left:8px;bottom:8px;width:30px;height:30px;border-radius:50%;background:rgba(11,9,10,.7);color:var(--gold2);border:1px solid rgba(201,163,90,.5);display:grid;place-items:center;font-size:13px}
 .vtb{display:flex;align-items:flex-start;gap:2px;padding:8px 4px 8px 10px}
 .vtb div{flex:1}
@@ -92,7 +92,7 @@ main{padding-top:4px}
 .post{background:var(--card);border:1px solid rgba(201,163,90,.16);border-radius:18px;overflow:hidden}
 .ph{display:flex;align-items:center;gap:10px;padding:10px 6px 10px 12px}
 .av{width:36px;height:36px;border-radius:50%;background:var(--vel);color:var(--gold2);display:grid;place-items:center;font-size:16px;font-weight:700;box-shadow:0 0 0 1px var(--gold);flex:none;overflow:hidden;border:0;padding:0;min-height:36px}
-.av img{width:100%;height:100%;object-fit:cover}
+.av{position:relative}.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .ph .who{flex:1;line-height:1.25}
 .ph .who a{font-weight:600;color:var(--gold2);text-decoration:none}
 .ph .who small{display:block;color:var(--mute);font-size:12px}
@@ -159,12 +159,18 @@ try{S.sort=localStorage.getItem('av-sort')||'name'}catch{}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl=u=>{u=String(u||'').trim();if(!u)return'';if(!/^[a-z]+:\/\//i.test(u))u='https://'+u;u=u.replace(/^http:\/\//i,'https://');return /^https:\/\/\S+$/i.test(u)?u:''};
-const okImg=t=>typeof t==='string'&&t.startsWith('data:image/');
+const okImg=t=>typeof t==='string'&&(t.startsWith('data:image/')||/^https:\/\/\S+$/i.test(t));
+const ytId=u=>{u=String(u||'').trim();if(!/^[a-z]+:\/\//i.test(u))u='https://'+u;try{const x=new URL(u),h=x.hostname.replace(/^(www|m|music)\./,'');let id='';
+  if(h==='youtu.be')id=x.pathname.slice(1).split('/')[0];
+  else if(h==='youtube.com'||h==='youtube-nocookie.com'){id=x.searchParams.get('v')||'';if(!id){const m=x.pathname.match(/^\/(shorts|embed|live|v)\/([^/?#]+)/);if(m)id=m[2]}}
+  return /^[A-Za-z0-9_-]{11}$/.test(id)?id:''}catch{return''}};
+const effThumb=v=>okImg(v.thumb)?v.thumb:(ytId(v.url)?`https://i.ytimg.com/vi/${ytId(v.url)}/hqdefault.jpg`:'');
+const imgTag=t=>t?`<img src="${esc(t)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:'';
 const vidsOf=id=>S.videos.filter(v=>v.actorId===id).sort((a,b)=>(b.created||0)-(a.created||0));
 const actor=id=>S.actors.find(a=>a.id===id);
 const ago=t=>{if(!t)return'';const d=(Date.now()-t)/1000;if(d<60)return'방금';if(d<3600)return Math.floor(d/60)+'분 전';if(d<86400)return Math.floor(d/3600)+'시간 전';if(d<604800)return Math.floor(d/86400)+'일 전';const x=new Date(t);return `${x.getFullYear()}.${x.getMonth()+1}.${x.getDate()}`};
 const folderSvg=`<svg viewBox="0 0 24 24" fill="#c9a35a" opacity=".9"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/></svg>`;
-const thumbBox=(v,link,cls='')=>{const u=link?safeUrl(v.url):'';const inner=okImg(v.thumb)?`<img src="${esc(v.thumb)}" alt="" loading="lazy">`:esc((v.title||'?').trim().charAt(0)||'?');
+const thumbBox=(v,link,cls='')=>{const u=link?safeUrl(v.url):'';const inner=esc((v.title||'?').trim().charAt(0)||'?')+imgTag(effThumb(v));
   return u?`<a class="thumb ${cls}" href="${esc(u)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(v.title||'영상')} 열기">${inner}<span class="pl">▶</span></a>`:`<div class="thumb ${cls}">${inner}</div>`};
 const note=t=>{$('note').textContent=t||''};
 
@@ -212,8 +218,8 @@ function foldersHTML(){
     .replace(`value="${S.sort}"`,`value="${S.sort}" selected`);
 }
 function folderTile(a){
-  const vs=vidsOf(a.id),t=vs.find(v=>okImg(v.thumb))?.thumb;
-  return `<button class="folder" data-folder="${esc(a.id)}"><div class="ficon">${t?`<img src="${esc(t)}" alt="" loading="lazy">`:folderSvg}${vs.length?`<span class="n">${vs.length}</span>`:''}</div><span class="fname">${esc(a.name)}</span></button>`;
+  const vs=vidsOf(a.id),t=vs.map(effThumb).find(Boolean);
+  return `<button class="folder" data-folder="${esc(a.id)}"><div class="ficon">${folderSvg}${imgTag(t)}${vs.length?`<span class="n">${vs.length}</span>`:''}</div><span class="fname">${esc(a.name)}</span></button>`;
 }
 function vidTile(v,showA){
   const an=actor(v.actorId)?.name;
@@ -235,9 +241,9 @@ function feedHTML(){
   return `<div class="feed">${vs.map(post).join('')}</div>`;
 }
 function post(v){
-  const a=actor(v.actorId),u=safeUrl(v.url),at=a?vidsOf(a.id).find(x=>okImg(x.thumb))?.thumb:'';
+  const a=actor(v.actorId),u=safeUrl(v.url),at=a?vidsOf(a.id).map(effThumb).find(Boolean):'';
   const long=(v.memo||'').length>140||(v.memo||'').split('\n').length>3,open=S.open[v.id];
-  return `<article class="post"><div class="ph"><a class="av" href="#f-${esc(a?.id||'')}" aria-hidden="true" tabindex="-1">${at?`<img src="${esc(at)}" alt="">`:esc((a?.name||'?').charAt(0))}</a>
+  return `<article class="post"><div class="ph"><a class="av" href="#f-${esc(a?.id||'')}" aria-hidden="true" tabindex="-1">${esc((a?.name||'?').charAt(0))}${imgTag(at)}</a>
   <div class="who">${a?`<a href="#f-${esc(a.id)}">${esc(a.name)}</a>`:'폴더 없음'}<small>${ago(v.created)}</small></div><button class="ib" data-vmenu="${esc(v.id)}" aria-label="영상 메뉴">⋯</button></div>
   ${thumbBox(v,true)}
   <div class="pb"><h3>${esc(v.title||'제목 없음')}</h3>${u?`<a class="link" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u.replace(/^https:\/\//,'').slice(0,70))}</a>`:''}
@@ -253,17 +259,35 @@ function formHTML(v,pre){
   return `<form id="vf" class="${v?'':'form'}" style="${v?'':'margin-top:16px'}">${v?'<h2>영상 수정</h2>':''}
   <label for="va">배우 폴더</label><select id="va" class="fi"><option value="">폴더 선택…</option>${opts}<option value="__new">+ 새 폴더 만들기</option></select>
   <div class="newA" id="newA" hidden><input id="nn" class="fi" type="text" maxlength="60" placeholder="새 배우 이름"></div>
-  <label for="vt">제목</label><input id="vt" class="fi" type="text" maxlength="120" value="${esc(v?.title||'')}" placeholder="예: 인터뷰 풀버전">
   <label for="vu">링크 (URL)</label><input id="vu" class="fi" type="url" inputmode="url" autocapitalize="off" value="${esc(v?.url||'')}" placeholder="https://youtu.be/...">
-  <label>썸네일</label><div class="tp"><div id="tpv">${thumbBox({thumb:pend,title:'?'},false)}</div><div class="side"><label class="pick" style="margin:0">이미지 고르기<input id="vi" type="file" accept="image/*" hidden></label><button type="button" id="rmT" ${pend?'':'hidden'}>썸네일 지우기</button><span class="hint">캡처나 사진을 고르면 작게 줄여서 저장해요.</span></div></div>
+  <div id="ah" class="hint" style="margin-top:4px">유튜브 링크를 넣으면 썸네일과 제목이 자동으로 채워져요.</div>
+  <label for="vt">제목</label><input id="vt" class="fi" type="text" maxlength="120" value="${esc(v?.title||'')}" placeholder="예: 인터뷰 풀버전">
+  <label>썸네일</label><div class="tp"><div id="tpv">${thumbBox({thumb:pend,url:v?.url,title:'?'},false)}</div><div class="side"><label class="pick" style="margin:0">이미지 고르기<input id="vi" type="file" accept="image/*" hidden></label><button type="button" id="rmT" ${pend?'':'hidden'}>썸네일 지우기</button><span class="hint">유튜브는 자동이에요. 다른 이미지를 쓰고 싶을 때만 골라 주세요.</span></div></div>
   <label for="vm">메모</label><textarea id="vm" class="fi" maxlength="4000" placeholder="몇 분 몇 초 장면, 느낀 점 등">${esc(v?.memo||'')}</textarea>
   <div class="row">${v?`<button type="button" id="delV" class="danger">삭제</button><button type="button" data-x>취소</button>`:''}<button class="pri">저장</button></div></form>`;
 }
 function bindForm(v){
   const f=$('vf');if(!f||f.dataset.b)return;f.dataset.b=1;
   const sa=$('va');sa.onchange=()=>{$('newA').hidden=sa.value!=='__new';if(sa.value==='__new')$('nn').focus()};
-  $('vi').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{pend=await shrink(file);$('tpv').innerHTML=thumbBox({thumb:pend},false);$('rmT').hidden=false}catch{note('이미지를 읽지 못했어요.')}};
-  $('rmT').onclick=()=>{pend='';$('tpv').innerHTML=thumbBox({title:'?'},false);$('rmT').hidden=true};
+  let auto=false,seq=0,tm=0;
+  const prev=()=>{$('tpv').innerHTML=thumbBox({thumb:pend,url:$('vu').value,title:'?'},false);$('rmT').hidden=!pend||auto};
+  const fetchJson=async u=>{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),6000);try{const r=await fetch(u,{signal:ac.signal});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(t)}};
+  const lookup=async()=>{const raw=$('vu').value.trim(),my=++seq;if(auto&&pend){pend='';auto=false}prev();
+    const u=safeUrl(raw);if(!u){$('ah').textContent='유튜브 링크를 넣으면 썸네일과 제목이 자동으로 채워져요.';return}
+    const yt=ytId(u);$('ah').textContent=yt?'유튜브 썸네일을 불러왔어요. 제목 찾는 중…':'썸네일 찾는 중…';
+    let j=null;
+    if(yt){try{j=await fetchJson('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+yt))}catch{}}
+    if(!j){try{j=await fetchJson('https://noembed.com/embed?url='+encodeURIComponent(u));if(j&&j.error)j=null}catch{}}
+    if(my!==seq)return;
+    if(j&&typeof j.title==='string'&&!$('vt').value.trim())$('vt').value=j.title.slice(0,120);
+    if(!yt&&!pend&&j&&/^https:\/\//i.test(j.thumbnail_url||'')){pend=j.thumbnail_url;auto=true}
+    prev();
+    $('ah').textContent=yt?(j?'썸네일과 제목을 불러왔어요.':'유튜브 썸네일을 불러왔어요.'):(auto?'썸네일을 불러왔어요.':'이 사이트는 자동으로 못 불러와요. 이미지를 직접 골라 주세요.');
+  };
+  $('vu').addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(lookup,600)});
+  $('vu').addEventListener('change',()=>{clearTimeout(tm);lookup()});
+  $('vi').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{pend=await shrink(file);auto=false;prev()}catch{note('이미지를 읽지 못했어요.')}};
+  $('rmT').onclick=()=>{pend='';auto=false;prev()};
   if($('delV'))$('delV').onclick=()=>confirmBox('이 영상을 삭제할까요?',()=>save(()=>S.lib.collection('videos').doc(v.id).delete()));
   f.onsubmit=async e=>{e.preventDefault();if(!need())return;
     let aid=sa.value;
